@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>理線達人 3D — Tidy Wire</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#05070d;overflow:hidden;font-family:system-ui,"Microsoft JhengHei","PingFang TC",sans-serif;color:#dbe4f3;user-select:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+#hud{position:fixed;inset:0;pointer-events:none;display:none}
+#cross{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px rgba(0,0,0,.5)}
+#cross.hot{width:22px;height:22px;margin:-11px;background:transparent;border:2px solid #7ae5ff;box-shadow:0 0 10px #7ae5ff}
+.panel{background:rgba(10,15,28,.72);border:1px solid rgba(90,120,170,.35);border-radius:12px;padding:10px 14px;backdrop-filter:blur(4px)}
+#tl{position:absolute;left:16px;top:16px;min-width:230px;max-width:max(230px,calc(50vw - 406px))}
+#money{font-size:30px;font-weight:800;color:#ffd166;font-variant-numeric:tabular-nums}
+#room{font-size:15px;font-weight:700;margin-top:4px}
+.sub{font-size:12px;color:#8fa3c4}
+.bar{height:8px;background:#0a0f1c;border-radius:4px;overflow:hidden;margin-top:6px}
+.bar>i{display:block;height:100%;width:0;background:linear-gradient(90deg,#3bd,#7ae582);transition:width .3s}
+#gains{position:absolute;left:calc(50% + 150px);top:20px;display:flex;flex-direction:column;gap:2px;max-width:max(190px,calc(50vw - 450px))}
+.gain{font-size:18px;font-weight:800;color:#ffd166;text-shadow:0 2px 4px #000;animation:gain 1.8s forwards}
+@keyframes gain{0%{opacity:0;transform:translateX(-10px)}15%{opacity:1;transform:none}70%{opacity:1}100%{opacity:0;transform:translateY(-14px)}}
+#combo{position:absolute;left:50%;top:18px;transform:translateX(-50%);text-align:center;font-size:20px;font-weight:800;color:#ffd166;text-shadow:0 2px 6px #000;display:none}
+#combo .bar{width:200px;margin:6px auto 0}#combo .bar>i{background:#ffd166;transition:none}
+#tr{position:absolute;right:16px;top:16px;min-width:170px;font-size:13px}
+#tr b{display:block;font-size:11px;color:#8fa3c4;letter-spacing:2px;margin-bottom:4px}
+.pl{display:flex;align-items:center;gap:7px;line-height:1.7}.pl i{width:10px;height:10px;border-radius:50%;display:inline-block}
+#prompt{position:absolute;left:50%;top:66%;transform:translateX(-50%);font-size:16px;font-weight:600;text-shadow:0 2px 6px #000;width:max-content;max-width:92vw;text-align:center}
+#prompt.warn{color:#ffb37a}
+#hint{position:absolute;left:50%;top:71.5%;transform:translateX(-50%);font-size:14px;color:#c3cfe4;text-shadow:0 2px 6px #000;width:max-content;max-width:92vw;text-align:center}
+#keys{position:absolute;right:16px;bottom:16px;font-size:12px;line-height:1.8;color:#9fb0cc}
+#keys kbd{background:#1a2440;border:1px solid #2e3c5c;border-radius:4px;padding:1px 6px;font-family:inherit;color:#dbe4f3}
+#scan{margin-top:6px;font-weight:700;color:#7ae5ff}
+#chat{position:absolute;left:16px;bottom:16px;width:340px;font-size:13px;display:flex;flex-direction:column;gap:3px;text-shadow:0 1px 3px #000}
+#chatLog>div{animation:fade 12s forwards}@keyframes fade{0%,85%{opacity:1}100%{opacity:0}}
+#chatIn{pointer-events:auto;display:none;width:100%;margin-top:4px;background:rgba(10,15,28,.9);border:1px solid #7ae5ff;border-radius:8px;color:#fff;padding:7px 10px;font-size:14px;font-family:inherit;outline:none}
+#banner{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%);text-align:center;background:rgba(6,10,19,.92);padding:14px 26px;border-radius:14px;width:max-content;max-width:min(64vw,780px);z-index:5;pointer-events:none;font-size:44px;font-weight:900;color:#7ae582;text-shadow:0 0 30px #1a6,0 4px 10px #000;opacity:0;transition:opacity .4s}
+#banner small{display:block;font-size:20px;color:#ffd166;margin-top:8px}
+.overlay{position:fixed;inset:0;background:radial-gradient(ellipse at center,rgba(8,12,22,.82),rgba(3,5,10,.96));display:none;align-items:center;justify-content:center;z-index:10}
+.overlay.show{display:flex}
+.box{width:520px;max-width:92vw;max-height:90vh;overflow-y:auto;background:#121a2c;border:1px solid #33456e;border-radius:16px;padding:28px;box-shadow:0 20px 60px #000}
+.box h1{font-size:34px;letter-spacing:5px;color:#7ae5ff;text-shadow:0 0 16px #2ac}
+.box h1 small{display:block;font-size:12px;letter-spacing:6px;color:#6a7a96;text-shadow:none;margin-top:2px}
+.box h3{font-size:22px;color:#7ae5ff;margin-bottom:10px}
+.box p,.box li{font-size:14px;line-height:1.75;color:#c3cfe4}
+.box ul{padding-left:20px;margin:8px 0}
+.box input[type=text]{width:100%;margin:14px 0 10px;padding:11px 14px;border-radius:10px;border:1px solid #33456e;background:#0b111f;color:#fff;font-size:16px;font-family:inherit;outline:none}
+.box input:focus{border-color:#7ae5ff}
+.btn{display:block;width:100%;padding:12px;border-radius:10px;border:1px solid #3fd3b6;background:#1c7a6b;color:#fff;font-size:16px;font-weight:700;cursor:pointer;font-family:inherit}
+.btn:hover{background:#229683}
+.btn.alt{background:#1a2440;border-color:#2e3c5c;font-weight:500;font-size:14px;margin-top:8px}
+.addr{font-family:Consolas,monospace;background:#0b111f;border:1px solid #26324d;border-radius:8px;padding:6px 10px;margin-top:6px;color:#ffd166;user-select:text;font-size:14px}
+#shopList{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.up{text-align:left;padding:9px 11px;border-radius:10px;border:1px solid #26324d;background:#151d30;color:#dbe4f3;cursor:pointer;font-family:inherit}
+.up .n{font-size:14px;font-weight:700;display:flex;justify-content:space-between}.up .n span{color:#7ae5ff;font-weight:500;font-size:12px}
+.up .d{font-size:11.5px;color:#7d8eab;margin:3px 0}.up.pk .d{font-size:13px;color:#c3cfe4;line-height:1.5}.up .c{font-size:13px;color:#ffd166;font-weight:700}
+.up.no{opacity:.45;cursor:default}.up.max .c{color:#7ae582}
+.up:not(.no):not(.max):hover{border-color:#ffd166;background:#1d2742}
+#err{color:#ff8a8a;margin-top:10px;font-size:14px;display:none}
+.btn.sec{background:#1a2440;border-color:#2e3c5c}
+.btn.sec:hover{background:#22305a}
+.rowb{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.rowb input[type=text]{margin:0;text-transform:uppercase;letter-spacing:6px;text-align:center;font-weight:700}
+#urgent{position:absolute;left:50%;top:78px;transform:translateX(-50%);display:none;font-size:17px;font-weight:800;color:#ff9f43;text-shadow:0 2px 6px #000;background:rgba(40,18,0,.7);border:1px solid #ff9f43;border-radius:20px;padding:5px 18px;white-space:pre;text-align:center;line-height:1.5;animation:urg 0.8s infinite alternate}
+@keyframes urg{from{box-shadow:0 0 0 #ff9f43}to{box-shadow:0 0 18px #ff9f43}}
+#power{position:absolute;left:50%;top:118px;transform:translateX(-50%);font-size:15px;font-weight:700;color:#ffe17a;text-shadow:0 2px 6px #000;white-space:nowrap}
+#fx{position:absolute;right:24px;top:36%;display:flex;flex-direction:column;gap:10px;align-items:flex-end;z-index:6;pointer-events:none}
+#slotFx,#coinFx{display:none;background:rgba(14,8,20,.92);border:2px solid #ffd166;border-radius:16px;padding:10px 14px 12px;text-align:center;box-shadow:0 0 26px rgba(255,209,102,.35);min-width:236px}
+#fx .cap{font-size:14px;font-weight:700;color:#ffd166;margin-bottom:8px;white-space:nowrap}
+#fx .res{font-size:20px;font-weight:900;min-height:26px;margin-top:8px;color:#fff;white-space:nowrap}
+#fx .win{border-color:#7ae582;box-shadow:0 0 34px #7ae582;animation:fxpop .35s}#fx .win .res{color:#ffe17a}
+#fx .lose{border-color:#ff5d6c;box-shadow:0 0 20px rgba(255,93,108,.6);animation:fxshake .4s}#fx .lose .res{color:#ff8a8a}
+#fx .chaos{border-color:#b388ff;box-shadow:0 0 34px #b388ff;animation:fxshake .5s}#fx .chaos .res{color:#d0b3ff}
+@keyframes fxpop{0%{transform:scale(1)}40%{transform:scale(1.14)}100%{transform:scale(1)}}
+@keyframes fxshake{0%,100%{transform:translateX(0)}20%{transform:translateX(-9px)}40%{transform:translateX(8px)}60%{transform:translateX(-6px)}80%{transform:translateX(4px)}}
+.reels{display:flex;gap:8px;justify-content:center}
+.reel{width:64px;height:64px;overflow:hidden;border-radius:10px;background:linear-gradient(#fff,#d9dfea 45%,#fff);border:2px solid #7a5a12;box-shadow:inset 0 8px 10px -6px #000,inset 0 -8px 10px -6px #000}
+.reel>div>b{display:block;height:64px;line-height:64px;font-size:40px;font-weight:400}
+.coinBox{height:112px;display:flex;align-items:flex-end;justify-content:center;perspective:500px}
+#coin{width:76px;height:76px;position:relative;transform-style:preserve-3d}
+#coin>i{position:absolute;inset:0;border-radius:50%;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:38px;font-weight:900;color:#6b4a00;background:radial-gradient(circle at 35% 30%,#fff3b0,#ffd166 45%,#c98f10);border:4px solid #a87508;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+#coin>i+i{transform:rotateX(180deg);background:radial-gradient(circle at 35% 30%,#f2f2f2,#c9ced8 45%,#8b93a3);border-color:#6f7786;color:#333b49}
+#flash{position:absolute;inset:0;opacity:0;transition:opacity .5s;pointer-events:none}
+#codeTxt{margin-top:6px;font-weight:800;letter-spacing:3px;color:#ffd166;font-size:15px}
+#codeBig{font-size:44px;font-weight:900;letter-spacing:12px;color:#ffd166;text-align:center;margin:6px 0;user-select:text}
+a{color:#7ae5ff}
+/* 窄視窗：收起按鍵說明，橫幅與提示縮小並允許換行，避免互相蓋住 */
+@media (max-width:1400px){#urgent{white-space:pre-line;max-width:calc(100vw - 600px);font-size:14px}}
+@media (min-width:901px) and (max-width:1400px){body.bn #urgent{visibility:hidden}}
+@media (max-width:1219px){#banner{max-width:calc(100vw - 540px)}}
+@media (max-width:900px){#keys{display:none}#banner{font-size:28px;max-width:90vw;top:38%;padding:10px 16px}#banner small{font-size:14px}#tl{max-width:60vw;font-size:13px}#timer{max-width:56vw}#urgent{top:auto;bottom:24%;font-size:13px;white-space:pre-line;max-width:90vw;text-align:center}#gains{left:auto;right:12px;top:110px}#fx{right:8px;top:auto;bottom:120px;transform:scale(.8);transform-origin:right bottom}#prompt,#hint{font-size:14px}#chip{max-width:86vw!important;font-size:18px!important;bottom:17%!important}#tl{max-width:46vw}#combo{left:auto;right:12px;transform:none;top:auto;bottom:12px;font-size:16px;text-align:right}#combo .bar{margin-right:0}#urgent{left:auto;right:12px;transform:none;top:auto;bottom:66px;max-width:38vw;text-align:right}body.bn #timer,body.bn #mult,body.bn #zones{display:none}#banner{top:44%}}
+@media (max-height:620px){#keys{display:none}#banner{top:36%;font-size:30px}}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.js","three/addons/":"./vendor/three/examples/jsm/"}}</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud">
+  <div id="cross"></div>
+  <div id="tl" class="panel"><div id="money">$ 0</div><div class="sub" id="mult"></div><div id="room"></div><div class="sub" id="wave"></div><div class="bar"><i id="prog"></i></div><div class="sub" id="timer" style="margin-top:7px;line-height:1.6;max-width:330px"></div><div class="sub" id="zones" style="margin-top:7px;line-height:1.7;max-width:330px;border-top:1px solid rgba(90,120,170,.3);padding-top:6px"></div></div>
+  <div id="gains"></div>
+  <div id="fx"><div id="slotFx"><div class="cap" id="slotCap"></div><div class="reels"><div class="reel"><div></div></div><div class="reel"><div></div></div><div class="reel"><div></div></div></div><div class="res" id="slotRes"></div></div><div id="coinFx"><div class="cap" id="coinCap"></div><div class="coinBox"><div id="coin"><i>正</i><i>反</i></div></div><div class="res" id="coinRes"></div></div></div>
+  <div id="combo"><span id="comboTxt"></span><div class="bar"><i id="comboBar"></i></div></div>
+  <div id="urgent"></div><div id="power"></div><div id="flash"></div>
+  <div id="tr" class="panel"><b>機房人員</b><div id="plist"></div><div id="codeTxt"></div></div>
+  <div id="prompt"></div>
+  <div id="chip" style="position:absolute;left:50%;bottom:15%;transform:translateX(-50%);display:none;max-width:44vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:#10151f;border:2px solid #8fa3c4;border-radius:12px;padding:8px 20px;font-size:26px;font-weight:800;box-shadow:0 4px 18px #000"></div>
+  <div id="hint"></div>
+  <div id="banner"></div>
+  <div id="chat"><div id="chatLog" style="display:flex;flex-direction:column;gap:3px"></div><input id="chatIn" maxlength="80" placeholder="輸入訊息，Enter 送出"></div>
+  <div id="keys" class="panel">
+    <kbd>WASD</kbd> 移動　<kbd>Shift</kbd> 跑　<kbd>空白</kbd> 跳<br>
+    <kbd>左鍵</kbd>/<kbd>E</kbd> 拿起 · 放下 · 解結<br>
+    <kbd>右鍵</kbd>/<kbd>R</kbd> 把插頭拋出去<br>
+    <kbd>Q</kbd> 掃描提示　<kbd>F</kbd> 標記　<kbd>Tab</kbd> 商店<br>
+    <kbd>1</kbd>/<kbd>2</kbd> 清完一區後選合約<br>
+    清完一區：<kbd>G</kbd> 猜正面　<kbd>V</kbd> 猜反面<br>
+    隊友賭獎金時：<kbd>G</kbd> 跟注　<kbd>V</kbd> 唱衰<br>
+    <kbd>Enter</kbd> 聊天　<kbd>Esc</kbd> 選單
+    <div id="scan">掃描器就緒</div>
+  </div>
+</div>
+
+<div id="menu" class="overlay show"><div class="box">
+  <h1>理線達人 3D<small>TIDY WIRE · FIRST PERSON CO-OP</small></h1>
+  <p style="margin-top:14px">一場太陽風暴把全世界機房的線吹成了一團。走進機房，把線一條一條接回去，讓世界重新連線。</p>
+  <input type="text" id="name" maxlength="12" placeholder="你的名字">
+  <div class="rowb"><button class="btn" id="create">建立新房間</button><button class="btn sec" id="quick">快速加入</button></div>
+  <div class="rowb" style="margin-top:8px"><input type="text" id="code" maxlength="4" placeholder="房間代碼"><button class="btn sec" id="join">用代碼加入</button></div>
+  <label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:13px;color:#8fa3c4;cursor:pointer"><input type="checkbox" id="pub" checked> 公開我的房間（別人按「快速加入」可以進來）</label>
+  <div id="err"></div>
+  <ul style="margin-top:14px">
+    <li>對準線頭的插頭按<b>左鍵</b>拿起，<b>看清楚標籤</b>，找到對應的插孔，對準它再按左鍵插上。插錯會罰錢。</li>
+    <li>另一端接到<b>同一排另一側</b>的插孔，線就會收進天花板線槽亮起來。每一區的辨識規則都不同：顏色、編號、配線表、路由單、會更換的配線表。</li>
+    <li>想賭一把？每一區入口都有<b>拉霸機</b>，清完一區可以按 <b>G</b>／<b>V</b> 猜硬幣正反面，猜中獎金翻倍、猜錯歸零，猜中還能<b>連莊</b>再賭（最多三把），隊友可以拿自己的<b>小費</b>跟注或唱衰。接線會累積個人小費，用拋出的插頭砸中隊友還能搶走一些（砸中小費最多的<b>小費王</b>一次搶兩成）；被搶的人 12 秒內砸回去最多可以搶回兩倍。一個人玩有<b>單人津貼</b>：單價比較高、線堆比較小。目標是讓六個區都升到等級 4，之後可以轉生重來換永久加成。</li>
+    <li>每開一道閘門，全隊可以免費選一項<b>機房改造</b>（三選一，按 Tab；多人時 8 秒投票多數決）；錢多的時候也能在商店花錢把某一區<b>外包升級</b>（多人時線堆開工後要兩個人都按才生效）。清完一區可以替下一批選<b>合約</b>（難一點、賺多一點）；線堆接完四分之一會公開一個<b>大獎插孔</b>，先接上的人拿走，越快倍率越高。</li>
+    <li>一開始只有 A 區。賺到錢就往深處走，<b>打開閘門解鎖新區域</b>；每一區的版型、線材和插孔數都不同，還會各自升級。</li>
+    <li>線會互相壓住、有的帶電、有的很重，還有咬線蟲和限時急件。越快清完一區，星等和獎金越高。</li>
+    <li>錢包、升級、連擊全隊共用。把<b>房間代碼</b>或邀請連結傳給朋友，他們就能直接加入。兩個人以上每人有一個<b>角色</b>（接線員、檢查員、維修員，按 Tab 可換），還會不定時出現限時的<b>聯合任務</b>；一條線兩端由不同人接上有<b>接力</b>加成，兩人幾乎同時接好有<b>同步</b>加成。三個人以上建議<b>兩人一組分頭作業</b>：一區不超過兩個人，那一區的收益 x1.3；超過兩個人收益會被稀釋。線堆也只照兩個人的份量設計。建立房間的人就是主機：房主離開，房間就結束（進度會存在房主的瀏覽器裡）。</li>
+  </ul>
+  <p class="sub" style="margin-top:10px"><a href="classic.html">玩 2D 經典版（含限時挑戰）</a></p>
+</div></div>
+
+<div id="pause" class="overlay"><div class="box">
+  <h3>⏸ 暫停選單</h3>
+  <p>點下面的按鈕回到機房。其他玩家仍在繼續工作。</p>
+  <button class="btn" id="resume" style="margin:14px 0">回到機房</button>
+  <p><b>邀請朋友</b>：把房間代碼或下面的連結傳給他們（最多 6 人）</p>
+  <div id="codeBig"></div>
+  <div class="addr" id="invite"></div>
+  <button class="btn alt" id="copy">複製邀請連結</button>
+
+  <label style="display:flex;gap:8px;align-items:center;margin-top:14px;font-size:14px;cursor:pointer"><input type="checkbox" id="mute"> 靜音（快捷鍵 M）</label>
+  <label style="display:flex;gap:8px;align-items:center;margin-top:8px;font-size:14px;cursor:pointer"><input type="checkbox" id="lowfx"> 低畫質（關閉光暈與陰影）</label>
+  <label style="display:flex;gap:10px;align-items:center;margin-top:10px;font-size:14px">滑鼠靈敏度 <input type="range" id="sens" min="0.3" max="2.5" step="0.1" value="1" style="flex:1"></label>
+</div></div>
+
+<div id="shop" class="overlay"><div class="box" style="width:640px">
+  <h3>🛒 升級商店（全隊共用錢包）<span id="shopMoney" style="float:right;color:#ffd166"></span></h3>
+  <div id="shopList"></div>
+  <button class="btn alt" id="shopClose">關閉（Tab）</button>
+</div></div>
+<script type="module" src="game.js"></script>
+</body>
+</html>
